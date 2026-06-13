@@ -1,73 +1,26 @@
-# React + TypeScript + Vite
+# EcoXMart UCP Integration - Design & Status Document
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## What We Did
+We successfully implemented and deployed a fully functional Universal Commerce Protocol (UCP) integration for **EcoXMart**, an eco-friendly e-commerce storefront. The goal of this project was to enable Google's Gemini Agentic Checkout to natively interact with the store, allowing users to discover and purchase products directly through Gemini.
 
-Currently, two official plugins are available:
+The system was built using a modern technology stack:
+- **Frontend**: React (Vite) with a dynamic, premium UI featuring glassmorphism and eco-friendly aesthetics.
+- **Backend**: Node.js (Express) handling the UCP API routes (`/api/ucp/session`, `/api/ucp/update`).
+- **Deployment**: Hosted live on a VPS with PM2 process management and Nginx.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Steps We Have Taken Care Of
+1. **UCP API Implementation**: Built the required endpoints (`/api/ucp/session`, `/api/ucp/update`, and `/.well-known/ucp`) to handle cart initialization, price calculations, and checkout sessions securely.
+2. **Product Feed Integration**: Created a highly structured `products.csv` feed compliant with Google Merchant Center specifications, including complex dual-column shipping configurations for the United States and India.
+3. **Domain Verification**: Successfully verified the `ecoxmart.tech` domain in Google Search Console via an HTML meta tag injection.
+4. **Compliance Pages**: Generated and deployed a 30-Day Return Policy page and linked it in the website footer to satisfy automated Trust & Safety bots.
+5. **SEO & Discoverability**: Injected `JSON-LD` Schema.org data into the pre-rendered HTML to allow AI agents to instantly scrape and parse product data.
+6. **Error Resolution**: Diagnosed and resolved all Merchant Center data errors, including "Missing shipping info", "Unsupported currency", and missing color/age/gender attributes.
+7. **Source Control**: Pushed the entire secured codebase to the GitHub repository.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Blocker
+> **Waiting for Google Trust & Safety Review**
+> The final step of the integration is currently blocked by a mandatory administrative process. The Google Merchant Center account is in **"Pending initial review"**.
+> 
+> This is a standard procedure for all new merchant accounts and typically takes 24 to 72 hours. Once Google's manual review is approved, the products will be synced to the Google Shopping Graph, and the UCP Agentic Checkout will become functional.
+> 
+> **Reference Link**: [Google Merchant Center Diagnostics](https://merchants.google.com/mc/products/diagnostics)
