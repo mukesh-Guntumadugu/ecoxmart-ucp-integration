@@ -56,5 +56,19 @@ export const dummyProducts: Product[] = [
       rating: 4.7,
       count: 156
     }
+  },
+  {
+    productID: "prod-eco-005",
+    name: "Bamboo Reusable Mouse Pad",
+    description: "A sustainable, ultra-smooth bamboo mouse pad. Note: Minimal pricing applied for checkout testing purposes.",
+    price: {
+      currency: "USD",
+      amount: 0.50
+    },
+    image_url: "https://images.unsplash.com/photo-1555421689-d68471e189f2?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+    reviews: {
+      rating: 5.0,
+      count: 1
+    }
   }
 ];
