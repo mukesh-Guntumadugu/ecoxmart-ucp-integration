@@ -5,6 +5,8 @@ import cors from 'cors';
 import { v4 as uuidv4 } from 'uuid';
 import Stripe from 'stripe';
 import db from './db.js';
+import jwt from 'jsonwebtoken';
+import jwksClient from 'jwks-rsa';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,7 +28,7 @@ app.use(express.json());
 app.get('/.well-known/ucp', (req, res) => {
   res.json({
     "protocol_version": "1.0",
-    "merchant": { "id": "ecoxmart", "name": "EcoXMart" },
+    "merchant": { "id": process.env.MERCHANT_ID || "123456789", "name": "EcoXMart" },
     "endpoints": {
       "session": "/api/ucp/session",
       "update": "/api/ucp/update",
@@ -39,36 +41,146 @@ app.get('/.well-known/ucp', (req, res) => {
   });
 });
 
+const jwks = jwksClient({
+  jwksUri: 'https://www.googleapis.com/oauth2/v3/certs'
+});
+
+function getKey(header, callback) {
+  jwks.getSigningKey(header.kid, function(err, key) {
+    if (err) {
+      console.error("JWKS Error:", err);
+      return callback(err);
+    }
+    const signingKey = key.publicKey || key.rsaPublicKey;
+    callback(null, signingKey);
+  });
+}
+
+function verifyGoogleToken(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Missing or invalid Authorization header' });
+  }
+  const token = authHeader.split(' ')[1];
+  
+  jwt.verify(token, getKey, { algorithms: ['RS256'] }, (err, decoded) => {
+    if (err) {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+    req.user = decoded;
+    next();
+  });
+}
+
+// Secure all /api/ucp endpoints
+app.use('/api/ucp', verifyGoogleToken);
+
+
+const catalog = {
+  "prod_2": { price: 199.99, name: "Solar-Powered Smart Watch" },
+  "prod_1": { price: 29.99, name: "Biodegradable Phone Case" },
+  "prod-eco-003": { price: 45.00, name: "Recycled Ocean Plastic Laptop Sleeve" },
+  "prod-eco-004": { price: 85.50, name: "Smart Bamboo Keyboard" },
+  "prod-eco-005": { price: 0.50, name: "Bamboo Reusable Mouse Pad" }
+};
+
+function calculateCart(items, shipping_country = "US") {
+  let total = 0;
+  const processedItems = [];
+  
+  if (items && Array.isArray(items)) {
+    items.forEach(item => {
+      const prod = catalog[item.product_id];
+      if (prod) {
+        total += prod.price * item.quantity;
+        processedItems.push(item);
+      }
+    });
+  }
+
+  // Shipping logic
+  let shippingCost = 0;
+  if (shipping_country === "IN") {
+    shippingCost = 15.00;
+  } else if (shipping_country === "US") {
+    shippingCost = 5.00;
+  }
+  
+  if (total > 0) {
+    total += shippingCost;
+  }
+  
+  return {
+    items: processedItems,
+    shipping_cost: shippingCost,
+    total: { amount: parseFloat(total.toFixed(2)), currency: "USD" }
+  };
+}
+
+const activeSessions = {};
+
 // UCP Session Endpoint
 app.post('/api/ucp/session', (req, res) => {
+  const incomingItems = req.body?.cart?.items || [];
+  const shippingCountry = req.body?.cart?.shipping_address?.country || "US";
+  const cartData = calculateCart(incomingItems, shippingCountry);
+  
+  const sessionId = "sess_" + uuidv4();
+  activeSessions[sessionId] = incomingItems;
+  
   res.json({
-    "session_id": "sess_" + uuidv4(),
+    "session_id": sessionId,
     "status": "active",
-    "cart": { "items": [] }
+    "cart": cartData
   });
 });
 
 // UCP Update (Agent adds items)
 app.post('/api/ucp/update', (req, res) => {
+  const sessionId = req.body?.session_id;
+  const incomingItems = req.body?.items?.length > 0 ? req.body.items : (activeSessions[sessionId] || []);
+  const shippingCountry = req.body?.shipping_address?.country || "US";
+  const cartData = calculateCart(incomingItems, shippingCountry);
+  
+  if (sessionId) activeSessions[sessionId] = incomingItems;
+  
   res.json({
     "status": "success",
-    "cart": {
-      "items": req.body.items || [],
-      "total": { "amount": 29.99, "currency": "USD" }
-    }
+    "cart": cartData
   });
 });
 
 // UCP Complete (Agent finalizes order)
 app.post('/api/ucp/complete', (req, res) => {
+  const sessionId = req.body?.session_id;
+  const incomingItems = req.body?.cart?.items?.length > 0 ? req.body.cart.items : (activeSessions[sessionId] || []);
+  const shippingCountry = req.body?.cart?.shipping_address?.country || "US";
+  const cartData = calculateCart(incomingItems, shippingCountry);
+  const paymentVendor = req.body?.payment_method?.vendor || "unknown";
+
+  // Validate Payment Vendor
+  if (cartData.total.amount > 0 && paymentVendor !== "stripe" && paymentVendor !== "google_pay") {
+    return res.status(400).json({
+      status: "error",
+      message: `Invalid payment vendor '${paymentVendor}'. Real money transactions require 'stripe' or 'google_pay'.`
+    });
+  } else if (cartData.total.amount === 0 && paymentVendor !== "free") {
+    return res.status(400).json({
+      status: "error",
+      message: `Invalid payment vendor '${paymentVendor}' for free items. Use 'free'.`
+    });
+  }
+
   const orderId = "ORD-" + Math.floor(Math.random() * 90000) + 10000;
-  // Mock saving UCP order to DB
-  db.prepare('INSERT INTO orders (id, user_id, total_amount, status) VALUES (?, ?, ?, ?)').run(orderId, null, 29.99, 'paid');
+  
+  // Save real UCP order total to DB
+  db.prepare('INSERT INTO orders (id, user_id, total_amount, status) VALUES (?, ?, ?, ?)').run(orderId, null, cartData.total.amount, 'paid');
   
   res.json({
     "status": "success",
     "order_id": orderId,
-    "message": "Order successfully placed via UCP."
+    "message": "Order successfully placed via UCP.",
+    "final_total": cartData.total
   });
 });
 

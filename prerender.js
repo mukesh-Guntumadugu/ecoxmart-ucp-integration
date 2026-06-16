@@ -47,7 +47,26 @@ async function prerender() {
               "price": "29.99",
               "availability": "https://schema.org/InStock",
               "url": "https://ecoxmart.tech/"
-            }
+            },
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": "4.8",
+              "reviewCount": "124"
+            },
+            "review": [
+              {
+                "@type": "Review",
+                "author": { "@type": "Person", "name": "Alice W." },
+                "datePublished": "2026-05-12",
+                "description": "Love how it feels and knowing it's compostable!",
+                "reviewRating": {
+                  "@type": "Rating",
+                  "bestRating": "5",
+                  "ratingValue": "5",
+                  "worstRating": "1"
+                }
+              }
+            ]
           },
           {
             "@type": "Product",
@@ -61,7 +80,26 @@ async function prerender() {
               "price": "199.99",
               "availability": "https://schema.org/InStock",
               "url": "https://ecoxmart.tech/"
-            }
+            },
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": "4.9",
+              "reviewCount": "89"
+            },
+            "review": [
+              {
+                "@type": "Review",
+                "author": { "@type": "Person", "name": "Bob S." },
+                "datePublished": "2026-06-01",
+                "description": "Never need to charge it manually, incredible design.",
+                "reviewRating": {
+                  "@type": "Rating",
+                  "bestRating": "5",
+                  "ratingValue": "5",
+                  "worstRating": "1"
+                }
+              }
+            ]
           },
           {
             "@type": "Product",

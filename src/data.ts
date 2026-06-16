@@ -2,7 +2,7 @@ import type { Product } from "./types";
 
 export const dummyProducts: Product[] = [
   {
-    productID: "prod-eco-001",
+    productID: "prod_2",
     name: "Solar-Powered Smart Watch",
     description: "An eco-friendly smartwatch powered entirely by the sun. Monitor your health, stay connected, and reduce your carbon footprint.",
     price: {
@@ -16,7 +16,7 @@ export const dummyProducts: Product[] = [
     }
   },
   {
-    productID: "prod-eco-002",
+    productID: "prod_1",
     name: "Biodegradable Phone Case",
     description: "Protect your phone and the planet with this 100% compostable case made from plant-based materials.",
     price: {
